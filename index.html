@@ -51,6 +51,7 @@ h2{font-size:22px;margin:0 0 14px}
 .card b{display:block;font-size:16px;margin-bottom:4px}.card p{margin:0;color:var(--muted);font-size:14.5px}
 .ico{width:34px;height:34px;border-radius:10px;background:rgba(45,212,191,.15);color:var(--teal);display:grid;place-items:center;margin-bottom:10px}.ico svg{width:20px;height:20px}
 .btns{display:flex;gap:10px;flex-wrap:wrap}
+.ios{margin:14px 0 0}
 .btn2{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;text-decoration:none}
 footer{border-top:1px solid var(--line);margin-top:44px;padding:20px 0 34px;font-size:13.5px;color:var(--muted)}
 footer a{margin-right:16px}
@@ -68,6 +69,7 @@ footer a{margin-right:16px}
   <p class="lead">Find a driver near you, agree on the price before you go, or share a car with people heading the same way.</p>
   <a class="dl" href="https://xyzhmjmntlnitljejqwe.supabase.co/storage/v1/object/public/downloads/tokyo-drive.apk" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3.5h16V16" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Download for Android</a>
   <p class="meta">Free · Android phones · Always the newest version</p>
+  <p class="ios"><a class="btn2" href="app/">On iPhone? Open Tokyo Drive in Safari</a></p>
 </section>
 
 <section>
@@ -78,6 +80,8 @@ footer a{margin-right:16px}
     <li><b>Open Tokyo Drive and enter your number</b>We send you a 6-digit code by SMS to confirm it’s you.</li>
   </ol>
   <p class="note" style="margin-top:12px"><b>Why does my phone show a warning?</b> Android shows it for every app that isn’t from the Play Store. Tokyo Drive is made in Mutoko and signed by us. It only uses your location to show your pickup and during a trip.</p>
+  <p class="note" style="margin-top:12px"><b>Samsung says “Unknown app blocked”?</b> Go to <i>Settings → Security and privacy → Auto Blocker</i>, turn it off, install Tokyo Drive, then turn it back on.</p>
+  <p class="note" style="margin-top:12px"><b>iPhone:</b> open <a href="app/" style="color:var(--teal)">tokyodrive.mutoko.workers.dev/app</a> in Safari, tap Share, then “Add to Home Screen”. Keep it open while you wait for a ride: iPhones don’t get ride notifications yet.</p>
 </section>
 
 <section>
@@ -105,5 +109,13 @@ footer a{margin-right:16px}
   <p>© 2026 Tokyo Drive · Mutoko, Zimbabwe · Call or WhatsApp +263 78 686 3280</p>
 </footer>
 </div>
+<script>
+// iPhones can't install the Android file: send them to the web version instead
+if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){
+  var d=document.querySelector('.dl'); if(d){ d.href='app/'; d.removeAttribute('download'); d.lastChild.textContent=' Open Tokyo Drive'; }
+  var m=document.querySelector('.meta'); if(m) m.textContent='Free · Works in Safari on iPhone · Add it to your Home Screen';
+  var i=document.querySelector('.ios'); if(i) i.hidden=true;
+}
+</script>
 </body>
 </html>
