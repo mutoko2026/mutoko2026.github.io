@@ -119,5 +119,19 @@ if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&
   var an=document.querySelector('.andnote'); if(an) an.hidden=true;
 }
 </script>
+<script>
+// counts visits and Download taps (no names or numbers: just a random id kept on this phone)
+(function(){
+  var SB='https://xyzhmjmntlnitljejqwe.supabase.co', KEY='sb_publishable__tk85uFHmMNoBuwQUJsrCA_P5AYUFML', vid;
+  try{ vid=localStorage.getItem('td-vid'); if(!vid){ vid=Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem('td-vid',vid); } }catch(e){}
+  function log(kind){
+    try{ fetch(SB+'/rest/v1/rpc/log_site_event',{method:'POST',keepalive:true,headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({p_kind:kind,p_visitor:vid||null})}).catch(function(){}); }catch(e){}
+  }
+  log('visit');
+  var d=document.querySelector('.dl');
+  if(d) d.addEventListener('click',function(){ log(/app\/?$/.test(d.getAttribute('href'))?'iphone':'download'); });
+  var i=document.querySelector('.ios a'); if(i) i.addEventListener('click',function(){ log('iphone'); });
+})();
+</script>
 </body>
 </html>
