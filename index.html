@@ -69,6 +69,7 @@ footer a{margin-right:16px}
   <p class="lead">Find a driver near you, agree on the price before you go, or share a car with people heading the same way.</p>
   <a class="dl" href="https://xyzhmjmntlnitljejqwe.supabase.co/storage/v1/object/public/downloads/tokyo-drive.apk" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3.5h16V16" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Download for Android</a>
   <p class="meta">Free · Android phones · Always the newest version</p>
+  <p class="note andnote" style="margin:12px 0 0"><b>New:</b> download this version once and you won’t need to download updates again. Improvements reach you automatically when you open the app.</p>
   <p class="ios"><a class="btn2" href="app/">On iPhone? Open Tokyo Drive in Safari</a></p>
 </section>
 
@@ -115,6 +116,7 @@ if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&
   var d=document.querySelector('.dl'); if(d){ d.href='app/'; d.removeAttribute('download'); d.lastChild.textContent=' Open Tokyo Drive'; }
   var m=document.querySelector('.meta'); if(m) m.textContent='Free · Works in Safari on iPhone · Add it to your Home Screen';
   var i=document.querySelector('.ios'); if(i) i.hidden=true;
+  var an=document.querySelector('.andnote'); if(an) an.hidden=true;
 }
 </script>
 </body>
