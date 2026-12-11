@@ -1,5 +1,5 @@
 // Tokyo Drive web version: always tries the internet first, and keeps a copy so the app still opens without data (SMS mode)
-const CACHE = "tokyo-drive-web-v5";
+const CACHE = "tokyo-drive-web-v6";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png"];
 const CDN = ["cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"];
 

@@ -708,6 +708,7 @@ html:not(.dark) .mode .sun,html.dark .mode .moon{background:var(--ink);color:var
 .pav,.dpic,.bigpic{border-color:var(--line)!important}
 .logout{border-color:var(--line)!important;color:var(--ink)!important}
 .fabn{background:var(--acc)!important;color:var(--acc-ink)!important}
+.smswarn{margin:12px 0 10px;padding:12px 14px;border-radius:14px;background:#fef3c7;color:#78350f;border:1.5px solid #f59e0b;font-size:.95rem;line-height:1.45}.smswarn strong{display:block;margin-bottom:3px}
 </style>
 <script>try{if((localStorage.getItem('td-mode')||'dark')==='dark')document.documentElement.classList.add('dark')}catch(e){document.documentElement.classList.add('dark')}</script>
 <style>
@@ -759,6 +760,7 @@ setTimeout(function(){ hideSplash(0); }, 25000);
     <label class="f">How will you pay?</label>
     <div class="tog" id="oPay"><button type="button" data-pay="Cash" aria-pressed="true">Cash</button><button type="button" data-pay="EcoCash" aria-pressed="false">EcoCash</button></div>
     <div class="err" id="oErr" role="alert"></div>
+    <div class="smswarn" role="note"><strong>Do not edit anything on this text for drivers to see it. Send it as it is.</strong> Your SMS app opens with the message ready. Just tap Send.</div>
     <button class="go" id="oSend" type="button">Call for drivers by SMS</button>
     <p class="hint" id="oNote">Normal SMS rates apply. The SMS is sent to Tokyo Drive.</p>
     <button class="go ghost" id="oRetry" type="button">Try again with data</button>
@@ -4701,7 +4703,7 @@ function tdStart(){
     if(t.length<2){ $('oErr').textContent='Type where you’re going.'; return; }
     if(nm) ls('td-name',nm);
     var body='TOKYO DRIVE | From: '+f+' | To: '+t+' | People: '+n+' | Pay: '+OF.pay+(nm?' | Name: '+nm:'');
-    $('oNote').textContent='Your SMS app is opening. Tap Send. A driver will call you on this phone.';
+    $('oNote').textContent='Your SMS app is opening. Don’t change the message: tap Send as it is. A driver will call you on this phone.';
     openExt('sms:'+smsNumber()+'?body='+encodeURIComponent(body));
   });
   $('oRetry').addEventListener('click',function(){ location.reload(); });
