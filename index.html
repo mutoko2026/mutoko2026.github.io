@@ -52,6 +52,8 @@ h2{font-size:22px;margin:0 0 14px}
 .ico{width:34px;height:34px;border-radius:10px;background:rgba(45,212,191,.15);color:var(--teal);display:grid;place-items:center;margin-bottom:10px}.ico svg{width:20px;height:20px}
 .btns{display:flex;gap:10px;flex-wrap:wrap}
 .ios{margin:14px 0 0}
+.webopt{margin:16px 0 0}.or{display:flex;align-items:center;gap:12px;margin:0 0 14px;color:var(--muted,#8a99ad);font-size:.9rem}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.webbtn{min-height:56px;font-size:1.02rem}.webbtn svg{width:22px;height:22px}
 .btn2{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;text-decoration:none}
 footer{border-top:1px solid var(--line);margin-top:44px;padding:20px 0 34px;font-size:13.5px;color:var(--muted)}
 footer a{margin-right:16px}
@@ -68,8 +70,13 @@ footer a{margin-right:16px}
   <h1>Rides around <span>Mutoko</span></h1>
   <p class="lead">Find a driver near you, agree on the price before you go, or share a car with people heading the same way.</p>
   <a class="dl" href="https://xyzhmjmntlnitljejqwe.supabase.co/storage/v1/object/public/downloads/tokyo-drive.apk" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3.5h16V16" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Download for Android</a>
-  <p class="meta">Free · Android phones · Always the newest version</p>
+  <p class="meta">Free · Android phones · Best for drivers: ride requests ring your phone</p>
   <p class="note andnote" style="margin:12px 0 0"><b>New:</b> download this version once and you won’t need to download updates again. Improvements reach you automatically when you open the app.</p>
+  <div class="webopt" id="webOpt">
+    <p class="or"><span>or</span></p>
+    <a class="btn2 webbtn" href="app/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Use it in Chrome without installing</a>
+    <p class="meta">No download and no warning. Add it to your home screen from the app. Good for passengers; it can’t ring your phone for new requests.</p>
+  </div>
   <p class="ios"><a class="btn2" href="app/">On iPhone? Open Tokyo Drive in Safari</a></p>
 </section>
 
@@ -117,6 +124,7 @@ if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&
   var m=document.querySelector('.meta'); if(m) m.textContent='Free · Works in Safari on iPhone · Add it to your Home Screen';
   var i=document.querySelector('.ios'); if(i) i.hidden=true;
   var an=document.querySelector('.andnote'); if(an) an.hidden=true;
+  var wo=document.getElementById('webOpt'); if(wo) wo.hidden=true;
 }
 </script>
 <script>
@@ -128,6 +136,8 @@ if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&
     try{ fetch(SB+'/rest/v1/rpc/log_site_event',{method:'POST',keepalive:true,headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({p_kind:kind,p_visitor:vid||null})}).catch(function(){}); }catch(e){}
   }
   log('visit');
+  if(!/iP(hone|ad|od)/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){ var io=document.querySelector('.ios'); if(io) io.hidden=true; }
+  var wb=document.querySelector('.webbtn'); if(wb) wb.addEventListener('click',function(){ log('web'); });
   var d=document.querySelector('.dl');
   if(d) d.addEventListener('click',function(){ log(/app\/?$/.test(d.getAttribute('href'))?'iphone':'download'); });
   var i=document.querySelector('.ios a'); if(i) i.addEventListener('click',function(){ log('iphone'); });

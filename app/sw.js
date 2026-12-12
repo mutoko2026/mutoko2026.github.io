@@ -1,10 +1,15 @@
 // Tokyo Drive web version: always tries the internet first, and keeps a copy so the app still opens without data (SMS mode)
-const CACHE = "tokyo-drive-web-v7";
+const CACHE = "tokyo-drive-web-v9";
+const LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png"];
 const CDN = ["cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => c.addAll(SHELL).then(() => fetch(LIB).then((r) => r.ok && c.put(LIB, r)).catch(() => {})))
+      .then(() => self.skipWaiting())
+  );
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(

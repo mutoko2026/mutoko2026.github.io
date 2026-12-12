@@ -641,7 +641,7 @@ html.dark .msg.driver{background:#3B2A06;border-color:#B45309;color:#FDE68A}
 .billrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .a2hs{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9500;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--card,#16223A);color:var(--ink,#fff);border:1px solid #2DD4BF;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:14px;line-height:1.4}
 .a2hs strong{display:block}.a2hs svg{width:17px;height:17px;vertical-align:-3px;color:#2DD4BF}
-.a2hs button{flex-shrink:0;width:34px;height:34px;border:0;border-radius:50%;background:rgba(127,127,127,.2);color:inherit;font:700 20px/34px sans-serif;cursor:pointer}
+.a2hs button:not(.go){flex-shrink:0;width:34px;height:34px;border:0;border-radius:50%;background:rgba(127,127,127,.2);color:inherit;font:700 20px/34px sans-serif;cursor:pointer}
 body.login .a2hs{bottom:calc(16px + env(safe-area-inset-bottom))}
 .lnrow{align-items:center}
 .trrow{display:flex;flex-direction:column;gap:3px;margin:0 0 10px}.trrow .trtop{display:flex;justify-content:space-between;gap:8px}.trrow .trtop span{flex:none;font-weight:700}
@@ -4866,7 +4866,7 @@ function tdStart(){
     // how many visit the website, tap Download, open the app and sign up
     try{
       var f=await q(sb.rpc('admin_site_stats',{p_days:7})), box=$('pubFunnel'); box.textContent='';
-      [['Visited the website',f.visits],['Tapped Download (Android)',f.downloads],['Tapped the iPhone link',f.iphone],['Opened the app for the first time',f.opened],['Signed up',f.joined],['Stuck at sign-in',f.stuck]].forEach(function(x){ box.appendChild(mk('b','',x[0])); box.appendChild(mk('span','',String(x[1]))); });
+      [['Visited the website',f.visits],['Tapped Download (Android)',f.downloads],['Chose the web version (Android)',f.web||0],['Tapped the iPhone link',f.iphone],['Opened the app for the first time',f.opened],['Signed up',f.joined],['Stuck at sign-in',f.stuck]].forEach(function(x){ box.appendChild(mk('b','',x[0])); box.appendChild(mk('span','',String(x[1]))); });
     }catch(e){ $('pubFunnel').textContent='Run update 20 in Supabase to see these numbers.'; }
     // who still uses an older app (people seen in the last 30 days)
     try{
@@ -4968,6 +4968,26 @@ function tdStart(){
     hb.querySelector('button').addEventListener('click',function(){ ls('td-a2hs','1'); hb.remove(); });
     document.body.appendChild(hb);
   }
+  // web version on Android (Chrome): offer to install it on the home screen
+  var ANDROID=/Android/i.test(navigator.userAgent);
+  if(WEB&&ANDROID&&!STANDALONE&&!ls('td-a2hs')){
+    var bip=null, shown=false;
+    function a2hsBar(canInstall){
+      if(shown) return; shown=true;
+      var hb=mk('div','a2hs'); hb.setAttribute('role','note');
+      var txt=mk('span'); txt.appendChild(mk('strong','','Add Tokyo Drive to your home screen'));
+      txt.appendChild(document.createTextNode(canInstall?'It opens like an app, with no download.':'Tap ⋮ at the top right, then “Add to Home screen” or “Install app”.'));
+      hb.appendChild(txt);
+      if(canInstall){ var ib=mk('button','go','Install'); ib.type='button'; ib.style.cssText='width:auto;margin:0;padding:8px 16px;flex:none';
+        ib.addEventListener('click',function(){ if(!bip) return; bip.prompt(); bip.userChoice.then(function(c){ if(c&&c.outcome==='accepted'){ ls('td-a2hs','1'); hb.remove(); } }); }); hb.appendChild(ib); }
+      var x=mk('button','','×'); x.type='button'; x.setAttribute('aria-label','Close');
+      x.addEventListener('click',function(){ ls('td-a2hs','1'); hb.remove(); }); hb.appendChild(x);
+      document.body.appendChild(hb);
+    }
+    window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); bip=e; a2hsBar(true); });
+    window.addEventListener('appinstalled',function(){ ls('td-a2hs','1'); var b=document.querySelector('.a2hs'); if(b) b.remove(); });
+    setTimeout(function(){ if(!bip) a2hsBar(false); },6000);
+  }
   if(!LOCAL_COPY_SW&&'serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(function(){});
   // Android back button: close the top thing on screen instead of leaving the app
   var DSTACK=[];
@@ -4990,7 +5010,16 @@ function tdStart(){
 <script>
 (function(){
   var ok=false;
-  function fail(){ if(ok) return; hideSplash(0); var e=document.getElementById('err'); if(e) e.textContent='Couldn\u2019t reach the app service. Check your internet connection, then refresh the page.'; }
+  // No internet and no saved copy of the library: still open SMS mode for people who signed in before
+  function signedBefore(){ try{ if(localStorage.getItem('td-signed')) return true; for(var i=0;i<localStorage.length;i++){ if(/^sb-.*-auth-token$/.test(localStorage.key(i))) return true; } }catch(e){} return false; }
+  function stubLib(){
+    var no=function(res,rej){ if(rej) rej(new Error('network offline')); };
+    var P=new Proxy(function(){},{ get:function(t,k){ return k==='then'?no:P; }, apply:function(){ return P; } });
+    window.supabase={createClient:function(){ return P; }};
+  }
+  function fail(){ if(ok) return;
+    if(signedBefore()){ ok=true; stubLib(); try{ tdStart(); return; }catch(x){} }
+    hideSplash(0); var e=document.getElementById('err'); if(e) e.textContent='Couldn\u2019t reach the app service. Check your internet connection, then refresh the page.'; }
   var s=document.createElement('script');
   s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
   s.onload=function(){ ok=true; try{ tdStart(); }catch(x){ hideSplash(0); var e=document.getElementById('err'); if(e) e.textContent='Something went wrong starting the app: '+x.message; } };
