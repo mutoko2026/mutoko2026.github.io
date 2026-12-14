@@ -1486,11 +1486,12 @@ setTimeout(function(){ hideSplash(0); }, 25000);
 </dialog>
 <dialog id="dOtp" class="sheet">
   <h3>Enter your code</h3>
-  <p style="margin:0 0 12px">We sent a 6-digit code by SMS to <strong id="otpTo"></strong>.</p>
+  <p style="margin:0 0 12px">We sent a 6-digit code to <strong id="otpTo"></strong> on <strong>WhatsApp</strong>. No WhatsApp on this number? It comes by SMS instead.</p>
   <input class="txt otpin" id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------" aria-label="6-digit code">
   <div class="err" id="otpErr" role="alert"></div>
   <button class="go" id="otpGo" type="button">Confirm</button>
-  <p class="hint" style="margin:10px 0 0">The SMS can take up to 2 minutes. If more than one arrives, use the newest one. You can leave the app to read it: this screen will still be here.</p>
+  <p class="hint" style="margin:10px 0 0">It can take up to 2 minutes. If more than one code arrives, use the newest one. You can leave the app to read it: this screen will still be here.</p>
+  <button class="go ghost" id="otpSms" type="button" hidden>Not on WhatsApp? Send the code by SMS</button>
   <button class="go ghost" id="otpResend" type="button" disabled>Send the code again in 2:00</button>
   <p style="margin:10px 0 0"><button class="out" id="otpBack" type="button">Use a different number</button></p>
 </dialog>
@@ -1942,10 +1943,12 @@ function tdStart(){
   // ---------------- phone codes (OTP) ----------------
   var OTP={phone:null,type:null,name:null,timer:null,left:0}, OTP_WAIT=120;
   function otpLabel(){ var m=Math.floor(OTP.left/60), x=OTP.left%60; $('otpResend').textContent=OTP.left>0?'Send the code again in '+m+':'+(x<10?'0':'')+x:'Send the code again'; }
+  // "Send by SMS" shows 60s after a code was asked for (sign-in only allows one code a minute)
+  function otpSmsBtn(){ $('otpSms').hidden=!(!!OTP.type&&!OTP.smsAsked&&OTP.left<=OTP_WAIT-60); }
   function otpTick(left){
     clearInterval(OTP.timer); OTP.left=left==null?OTP_WAIT:Math.max(0,left);
-    $('otpResend').disabled=OTP.left>0; otpLabel();
-    if(OTP.left>0) OTP.timer=setInterval(function(){ OTP.left--; otpLabel(); if(OTP.left<=0){ clearInterval(OTP.timer); $('otpResend').disabled=false; } },1000);
+    $('otpResend').disabled=OTP.left>0; otpLabel(); otpSmsBtn();
+    if(OTP.left>0) OTP.timer=setInterval(function(){ OTP.left--; otpLabel(); otpSmsBtn(); if(OTP.left<=0){ clearInterval(OTP.timer); $('otpResend').disabled=false; } },1000);
   }
   // remember a code we're waiting for, so leaving the app to read the SMS doesn't lose it
   function otpSave(){ ls('td-otp',JSON.stringify({p:OTP.phone,n:OTP.name,t:OTP.type,at:Date.now()})); }
@@ -1962,7 +1965,7 @@ function tdStart(){
       // a code went out a moment ago: wait for that one instead of sending another
       if(/less than 2 minutes|after \d+ seconds|security purposes/i.test(r.error.message||'')){
         var o=otpPending(); if(!o||o.p!==OTP.phone){ otpSave(); o=otpPending(); }
-        otpTick(otpLeft(o)); toast('We sent you a code a moment ago. Wait for that SMS.'); return;
+        otpTick(otpLeft(o)); toast('We sent you a code a moment ago. Wait for that message.'); return;
       }
       throw r.error;
     }
@@ -2003,19 +2006,26 @@ function tdStart(){
   $('dName').addEventListener('cancel',function(e){ e.preventDefault(); });
   async function otpVerify(){
     var code=$('otpCode').value.replace(/\D/g,'');
-    if(code.length!==6){ $('otpErr').textContent='Enter the 6-digit code from the SMS.'; return; }
+    if(code.length!==6){ $('otpErr').textContent='Enter the 6-digit code we sent you.'; return; }
     $('otpGo').disabled=true; $('otpErr').textContent='';
     try{
       var r=await sb.auth.verifyOtp({phone:OTP.phone,token:code,type:OTP.type});
       if(r.error) throw r.error;
       clearInterval(OTP.timer); ls('td-otp',null); $('dOtp').close();
       await afterVerified();
-    }catch(x){ $('otpErr').textContent=/invalid|expired/i.test(x.message||'')?'That code is wrong or has expired. If you got more than one SMS, use the newest one.':friendly(x); }
+    }catch(x){ $('otpErr').textContent=/invalid|expired/i.test(x.message||'')?'That code is wrong or has expired. If you got more than one code, use the newest one.':friendly(x); }
     finally{ $('otpGo').disabled=false; }
   }
   $('otpCode').addEventListener('input',function(){ this.value=this.value.replace(/\D/g,'').slice(0,6); if(this.value.length===6) otpVerify(); });
   $('otpGo').addEventListener('click',otpVerify);
   $('otpResend').addEventListener('click',function(){ var b=this; act(b,async function(){ await otpSend(); toast('New code sent.'); }); });
+  $('otpSms').addEventListener('click',function(){ var b=this; act(b,async function(){
+    var r=await sb.rpc('otp_use_sms',{p_phone:OTP.phone});
+    if(r.error) throw r.error;
+    OTP.smsAsked=true; $('otpSms').hidden=true;
+    if(r.data!=='ok'){ toast('An SMS was already sent. Wait for it.'); return; }
+    await otpSend(); toast('Code sent by SMS. It can take up to 2 minutes.');
+  }); });
   $('otpBack').addEventListener('click',function(){ clearInterval(OTP.timer); ls('td-otp',null); $('dOtp').close(); update(); });
 
   form.addEventListener('submit',function(e){
@@ -2029,7 +2039,7 @@ function tdStart(){
       try{
         var po=otpPending(); if(po&&po.p===phone&&otpLeft(po)>0){ po.n=name; otpResume(po); return; }
         var s=(await sb.auth.getSession()).data.session, u=s&&s.user;
-        OTP.phone=phone; OTP.name=name;
+        OTP.phone=phone; OTP.name=name; OTP.smsAsked=false;
         if(u&&u.phone&&'+'+String(u.phone).replace(/\D/g,'')===phone&&!u.is_anonymous){ OTP.name=name; await afterVerified(); return; }
         var prof=u?await myProfile():null;
         if(u&&u.is_anonymous&&prof&&prof.phone===phone){
