@@ -4087,7 +4087,7 @@ function tdStart(){
     }catch(e){}
   })();
   function afterEnter(){
-    if(APP_BUILD) sb.rpc('set_app_build',{p_build:APP_BUILD}).then(function(){},function(){});
+    sb.rpc('set_app_build',{p_build:APP_BUILD||0}).then(function(){},function(){});
     var shown=false; try{ shown=whatsNew(); }catch(e){}
     if(!shown){ NEWS.t=0; newsTick(); }
   }
@@ -4870,10 +4870,12 @@ function tdStart(){
     }catch(e){ $('pubFunnel').textContent='Run update 20 in Supabase to see these numbers.'; }
     // who still uses an older app (people seen in the last 30 days)
     try{
-      var v=await q(sb.rpc('admin_versions')), tot=0, old=0, unk=0;
+      var v=await q(sb.rpc('admin_versions')), tot=0, old=0, unk=0, web=0;
       var L=UPD.latest||0;
-      (v||[]).forEach(function(x){ tot+=x.people; if(x.build==null) unk+=x.people; else if(x.build<L) old+=x.people; });
-      $('pubVers').textContent=tot&&L?'Last 30 days: '+(tot-old-unk)+' of '+tot+' people have the latest app (build '+L+'). '+(old+unk)+' still have an older one.':'';
+      // build 0 = web version (Chrome/Safari, always up to date); no build = hasn't opened since the big update
+      (v||[]).forEach(function(x){ tot+=x.people; if(x.build==null) unk+=x.people; else if(x.build===0) web+=x.people; else if(x.build<L) old+=x.people; });
+      var up=tot-old-unk-web;
+      $('pubVers').textContent=tot&&L?'Last 30 days: '+up+' of '+tot+' people have the latest app (build '+L+')'+(web?', '+web+' use the web version (always up to date)':'')+'. '+old+' have an older app'+(unk?', '+unk+' haven’t opened it since the big update':'')+'.':'';
     }catch(e){ $('pubVers').textContent=''; }
   }
   $('miPublish').addEventListener('click',function(){ $('dPublish').showModal(); act(null,showPub); });
