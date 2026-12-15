@@ -1486,11 +1486,11 @@ setTimeout(function(){ hideSplash(0); }, 25000);
 </dialog>
 <dialog id="dOtp" class="sheet">
   <h3>Enter your code</h3>
-  <p style="margin:0 0 12px">We sent a 6-digit code to <strong id="otpTo"></strong> on <strong>WhatsApp</strong>. No WhatsApp on this number? It comes by SMS instead.</p>
+  <p style="margin:0 0 12px">We sent a 6-digit code by SMS to <strong id="otpTo"></strong>.</p>
   <input class="txt otpin" id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------" aria-label="6-digit code">
   <div class="err" id="otpErr" role="alert"></div>
   <button class="go" id="otpGo" type="button">Confirm</button>
-  <p class="hint" style="margin:10px 0 0">It can take up to 2 minutes. If more than one code arrives, use the newest one. You can leave the app to read it: this screen will still be here.</p>
+  <p class="hint" style="margin:10px 0 0">The SMS can take up to 2 minutes. If more than one arrives, use the newest one. You can leave the app to read it: this screen will still be here.</p>
   <button class="go ghost" id="otpSms" type="button" hidden>Not on WhatsApp? Send the code by SMS</button>
   <button class="go ghost" id="otpResend" type="button" disabled>Send the code again in 2:00</button>
   <p style="margin:10px 0 0"><button class="out" id="otpBack" type="button">Use a different number</button></p>
@@ -1944,7 +1944,8 @@ function tdStart(){
   var OTP={phone:null,type:null,name:null,timer:null,left:0}, OTP_WAIT=120;
   function otpLabel(){ var m=Math.floor(OTP.left/60), x=OTP.left%60; $('otpResend').textContent=OTP.left>0?'Send the code again in '+m+':'+(x<10?'0':'')+x:'Send the code again'; }
   // "Send by SMS" shows 60s after a code was asked for (sign-in only allows one code a minute)
-  function otpSmsBtn(){ $('otpSms').hidden=!(!!OTP.type&&!OTP.smsAsked&&OTP.left<=OTP_WAIT-60); }
+  var WA_CODES=false;   // turn on when sign-in codes go by WhatsApp
+  function otpSmsBtn(){ $('otpSms').hidden=!(WA_CODES&&!!OTP.type&&!OTP.smsAsked&&OTP.left<=OTP_WAIT-60); }
   function otpTick(left){
     clearInterval(OTP.timer); OTP.left=left==null?OTP_WAIT:Math.max(0,left);
     $('otpResend').disabled=OTP.left>0; otpLabel(); otpSmsBtn();
