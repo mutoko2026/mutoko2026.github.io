@@ -1466,7 +1466,7 @@ setTimeout(function(){ hideSplash(0); }, 25000);
 </dialog>
 <dialog id="dPublish" class="sheet">
   <h3>App updates <button type="button" class="x2" data-close aria-label="Close">×</button></h3>
-  <div class="card adrow"><span>This phone has: <strong id="pubThis"></strong></span><span>Published for everyone: <strong id="pubLatest"></strong></span></div>
+  <div class="card adrow"><span>This phone has: <strong id="pubThis"></strong></span><span>Download link: <strong id="pubApk"></strong></span><span>Older phones asked to update to: <strong id="pubLatest"></strong></span></div>
   <p class="hint" id="pubVers"></p>
   <div class="sl">Website and installs, last 7 days</div>
   <div class="card kv" id="pubFunnel"><span class="hint">Loading…</span></div>
@@ -1479,6 +1479,7 @@ setTimeout(function(){ hideSplash(0); }, 25000);
     <li>Install the new APK on this phone and check it works.</li>
     <li>Come back here and choose that same .apk file (unzipped).</li>
   </ol>
+  <label class="row"><span>Ask older phones to update<small>Off: only new downloads get this version. People already using the app see no update message.</small></span><input type="checkbox" class="sw" id="pubAsk" checked></label>
   <div class="err" id="pubErr" role="alert"></div>
   <p class="hint" id="pubNote"></p>
   <button class="go" id="pubPick" type="button">Choose the APK and publish</button>
@@ -1486,11 +1487,11 @@ setTimeout(function(){ hideSplash(0); }, 25000);
 </dialog>
 <dialog id="dOtp" class="sheet">
   <h3>Enter your code</h3>
-  <p style="margin:0 0 12px">We sent a 6-digit code by SMS to <strong id="otpTo"></strong>.</p>
+  <p style="margin:0 0 12px">We sent a 6-digit code by SMS to <strong id="otpTo"></strong>. It comes from <strong>MutokoRide</strong>.</p>
   <input class="txt otpin" id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------" aria-label="6-digit code">
   <div class="err" id="otpErr" role="alert"></div>
   <button class="go" id="otpGo" type="button">Confirm</button>
-  <p class="hint" style="margin:10px 0 0">The SMS can take up to 2 minutes. If more than one arrives, use the newest one. You can leave the app to read it: this screen will still be here.</p>
+  <p class="hint" style="margin:10px 0 0">No notification? Open your Messages app and look for <strong>MutokoRide</strong> (or 078 686 3280). Check Spam too. If more than one code arrives, use the newest one. You can leave the app to read it: this screen will still be here.</p>
   <button class="go ghost" id="otpSms" type="button" hidden>Not on WhatsApp? Send the code by SMS</button>
   <button class="go ghost" id="otpResend" type="button" disabled>Send the code again in 2:00</button>
   <p style="margin:10px 0 0"><button class="out" id="otpBack" type="button">Use a different number</button></p>
@@ -1958,7 +1959,7 @@ function tdStart(){
   function otpResume(o){
     OTP.phone=o.p; OTP.name=o.n; OTP.type=o.t;
     if(o.n) lname.value=o.n; tel.value=o.p.replace('+263','0'); agree.checked=true; update();
-    otpOpen(); otpTick(otpLeft(o));
+    otpOpen(); otpTick(otpLeft(o)); otpListen();
   }
   async function otpSend(){
     var r=OTP.type==='sms'?await sb.auth.signInWithOtp({phone:OTP.phone}):await sb.auth.updateUser({phone:OTP.phone});
@@ -1970,8 +1971,11 @@ function tdStart(){
       }
       throw r.error;
     }
-    otpSave(); otpTick();
+    otpSave(); otpTick(); otpListen();
   }
+  // the Android app (new builds) can read the code from the SMS after the person allows it
+  function otpListen(){ try{ if(window.TDAndroid&&TDAndroid.listenForCode) TDAndroid.listenForCode(); }catch(e){} }
+  window.tdOnSmsCode=function(c){ c=String(c||'').replace(/\D/g,'').slice(0,6); if(c.length!==6||!$('dOtp').open) return; $('otpCode').value=c; otpVerify(); };
   function otpOpen(){
     $('otpTo').textContent=prettyPhone(OTP.phone); $('otpCode').value=''; $('otpErr').textContent='';
     if(!$('dOtp').open) $('dOtp').showModal(); setTimeout(function(){ $('otpCode').focus(); },50);
@@ -4851,8 +4855,8 @@ function tdStart(){
   var UPD={latest:0,url:null};
   async function loadUpd(){
     try{
-      var r=await q(sb.from('app_settings').select('key,value').in('key',['latest_build','apk_url','update_note']));
-      r.forEach(function(x){ if(x.key==='latest_build') UPD.latest=parseInt(x.value,10)||0; if(x.key==='apk_url') UPD.url=x.value; if(x.key==='update_note'&&x.value) $('updText').textContent=x.value; });
+      var r=await q(sb.from('app_settings').select('key,value').in('key',['latest_build','apk_build','apk_url','update_note']));
+      r.forEach(function(x){ if(x.key==='latest_build') UPD.latest=parseInt(x.value,10)||0; if(x.key==='apk_build') UPD.apk=parseInt(x.value,10)||0; if(x.key==='apk_url') UPD.url=x.value; if(x.key==='update_note'&&x.value) $('updText').textContent=x.value; });
     }catch(e){}
     return UPD;
   }
@@ -4872,6 +4876,7 @@ function tdStart(){
     await loadUpd();
     $('pubThis').textContent=APP_BUILD?'build '+APP_BUILD:'not installed from a build (preview)';
     $('pubLatest').textContent=UPD.latest?'build '+UPD.latest:'nothing yet';
+    var ab=Math.max(UPD.apk||0,UPD.latest||0); $('pubApk').textContent=ab?'build '+ab:'nothing yet';
     $('pubLink').textContent=UPD.url||'Not published yet';
     $('pubCopy').hidden=!UPD.url; $('pubErr').textContent=''; $('pubNote').textContent='';
     // how many visit the website, tap Download, open the app and sign up
@@ -4907,8 +4912,11 @@ function tdStart(){
       var up=await sb.storage.from('downloads').upload('tokyo-drive.apk',f,{upsert:true,contentType:'application/vnd.android.package-archive',cacheControl:'60'});
       if(up.error) throw up.error;
       var url=sb.storage.from('downloads').getPublicUrl('tokyo-drive.apk').data.publicUrl;
-      await q(sb.from('app_settings').upsert([{key:'latest_build',value:String(APP_BUILD),updated_at:new Date().toISOString()},{key:'apk_url',value:url,updated_at:new Date().toISOString()}]));
-      await showPub(); $('pubNote').textContent='Published. Everyone on an older version will be asked to update.';
+      var now=new Date().toISOString(), ask=$('pubAsk').checked, rows=[{key:'apk_build',value:String(APP_BUILD),updated_at:now},{key:'apk_url',value:url,updated_at:now}];
+      // "Ask older phones to update" off: the download link gets the new app, but nobody is told to update
+      if(ask) rows.push({key:'latest_build',value:String(APP_BUILD),updated_at:now});
+      await q(sb.from('app_settings').upsert(rows));
+      await showPub(); $('pubNote').textContent=ask?'Published. Everyone on an older version will be asked to update.':'Published for new downloads only. Nobody was asked to update.';
     }); });
   }
 
